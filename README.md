@@ -28,3 +28,13 @@ kind delete cluster --name policy-calico --kubeconfig ./policy-calico.kubeconfig
 ```
 
 Verified 29 November 2026: Calico v3.33.1 on local Kind v1.36.1 allowed a real frontend-to-API HTTP request and denied the same request from an unrelated pod. RBAC and Restricted admission also passed again. Production IAM, policy exceptions and production networking remain follow-up tasks.
+
+## Vault least-privilege secrets lab
+
+```bash
+bash vault/verify.sh
+```
+
+The lab runs Vault 2.2.2 in dev mode, with no published ports, ephemeral in-memory state and a generated root token. It writes synthetic checkout and inventory values and creates a short-lived checkout-only token. Values are not printed or stored in Git. The script verifies an allowed read, HTTP 403 for unrelated reads and writes, visibility of a rotated value, and denial after token revocation, then removes only its disposable Compose project.
+
+Verified 29 November 2026: all five Vault checks passed locally. This is a policy demonstration, not production Vault: persistent encrypted storage, TLS, workload authentication, audit logging and HA are separate requirements. See [Vault KV v2](https://developer.hashicorp.com/vault/docs/secrets/kv/kv-v2/setup).

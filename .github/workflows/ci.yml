@@ -10,3 +10,4 @@ jobs:
       - run: bash -n scripts/check.sh
       - run: bash -n scripts/verify-network.sh
       - run: kubectl kustomize k8s >/dev/null
+      - run: bash vault/verify.sh
