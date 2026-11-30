@@ -11,3 +11,27 @@ jobs:
       - run: bash -n scripts/verify-network.sh
       - run: kubectl kustomize k8s >/dev/null
       - run: bash vault/verify.sh
+      - run: bash -n vault/verify-kubernetes.sh && python3 -m py_compile vault/kubernetes-probe.py
+  workload-identity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Install local cluster tools
+        run: |
+          go install sigs.k8s.io/kind@v0.30.0
+          mkdir -p "$RUNNER_TEMP/lab-bin"
+          cd "$RUNNER_TEMP/lab-bin"
+          curl -fsSLO https://dl.k8s.io/release/v1.34.3/bin/linux/amd64/kubectl
+          curl -fsSLO https://dl.k8s.io/release/v1.34.3/bin/linux/amd64/kubectl.sha256
+          echo "$(cat kubectl.sha256)  kubectl" | sha256sum -c -
+          chmod +x kubectl
+          echo "$RUNNER_TEMP/lab-bin" >> "$GITHUB_PATH"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - run: kind create cluster --name vault-identity-ci --image kindest/node:v1.34.3 --kubeconfig "$RUNNER_TEMP/vault.kubeconfig" --wait 120s
+      - run: bash vault/verify-kubernetes.sh "$RUNNER_TEMP/vault.kubeconfig"
+      - if: always()
+        run: kind delete cluster --name vault-identity-ci --kubeconfig "$RUNNER_TEMP/vault.kubeconfig"
